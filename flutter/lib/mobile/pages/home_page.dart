@@ -3,6 +3,7 @@ import 'package:flutter_hbb/mobile/pages/server_page.dart';
 import 'package:flutter_hbb/mobile/pages/settings_page.dart';
 import 'package:flutter_hbb/web/settings_page.dart';
 import 'package:get/get.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import '../../common.dart';
 import '../../common/widgets/chat_page.dart';
 import '../../models/platform_model.dart';
@@ -26,6 +27,7 @@ class HomePage extends StatefulWidget {
 
 class HomePageState extends State<HomePage> {
   var _selectedIndex = 0;
+  final Future<PackageInfo> _packageInfo = PackageInfo.fromPlatform();
   int get selectedIndex => _selectedIndex;
   final List<PageShape> _pages = [];
   int _chatPageTabIndex = -1;
@@ -61,6 +63,7 @@ class HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    if (isAndroid && bind.isOutgoingOnly()) return _buildControlOnly();
     return WillPopScope(
         onWillPop: () async {
           if (_selectedIndex != 0) {
@@ -104,6 +107,49 @@ class HomePageState extends State<HomePage> {
           ),
           body: _pages.elementAt(_selectedIndex),
         ));
+  }
+
+  /// The phone app looks like the PC main window: one page with the ID box and
+  /// computer cards, the version in the title and settings behind a gear.
+  Widget _buildControlOnly() {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: MyTheme.accent,
+        foregroundColor: Colors.white,
+        titleSpacing: 16,
+        title: Row(children: [
+          Text(bind.mainGetAppNameSync(),
+              style: const TextStyle(fontWeight: FontWeight.bold)),
+          FutureBuilder<PackageInfo>(
+            future: _packageInfo,
+            builder: (context, snapshot) => Text(
+              snapshot.hasData ? 'v${snapshot.data!.version}' : '',
+              style: const TextStyle(fontSize: 12, color: Colors.white70),
+            ).marginOnly(left: 8, top: 4),
+          ),
+        ]),
+        actions: [
+          IconButton(
+            tooltip: translate('Settings'),
+            icon: const Icon(Icons.settings),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => Scaffold(
+                  appBar: AppBar(
+                    backgroundColor: MyTheme.accent,
+                    foregroundColor: Colors.white,
+                    title: Text(translate('Settings')),
+                  ),
+                  body: SettingsPage(),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: _pages.first,
+    );
   }
 
   Widget appTitle() {

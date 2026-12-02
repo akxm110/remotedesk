@@ -1024,11 +1024,13 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
           title: Text(translate("About")),
           tiles: [
             SettingsTile(
-                onPressed: (context) async {
-                  await launchUrl(Uri.parse(url));
-                },
+                onPressed: outgoingOnly
+                    ? null
+                    : (context) async {
+                        await launchUrl(Uri.parse(url));
+                      },
                 title: Text(translate("Version: ") + version),
-                value: Padding(
+                value: outgoingOnly ? null : Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
                   child: Text('rustdesk.com',
                       style: TextStyle(
@@ -1043,7 +1045,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                   child: Text(_buildDate),
                 ),
                 leading: Icon(Icons.query_builder)),
-            if (isAndroid)
+            if (isAndroid && !outgoingOnly)
               SettingsTile(
                   onPressed: (context) => onCopyFingerprint(_fingerprint),
                   title: Text(translate("Fingerprint")),
@@ -1052,6 +1054,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                     child: Text(_fingerprint),
                   ),
                   leading: Icon(Icons.fingerprint)),
+            if (!outgoingOnly)
             SettingsTile(
                 onPressed: (context) => onCopyId(_myId),
                 title: Text(translate("ID")),
@@ -1060,6 +1063,7 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                   child: Text(_myId),
                 ),
                 leading: Icon(Icons.perm_identity)),
+            if (!outgoingOnly)
             SettingsTile(
               title: Text(translate("Privacy Statement")),
               onPressed: (context) =>

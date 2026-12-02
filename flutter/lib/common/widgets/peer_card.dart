@@ -132,6 +132,10 @@ class _PeerCardState extends State<_PeerCard>
 
   Widget _buildPortrait() {
     final peer = super.widget.peer;
+    if (isAndroid) {
+      return gestureDetector(
+          child: _buildPeerCard(context, peer, Rx<BoxDecoration?>(null)));
+    }
     return Card(
         margin: EdgeInsets.symmetric(horizontal: 2),
         child: gestureDetector(

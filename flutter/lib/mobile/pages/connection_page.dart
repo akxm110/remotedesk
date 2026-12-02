@@ -338,8 +338,9 @@ class _ConnectionPageState extends State<ConnectionPage> {
                 width: 60,
                 height: 60,
                 child: IconButton(
-                  icon: const Icon(Icons.arrow_forward,
-                      color: MyTheme.darkGray, size: 45),
+                  icon: Icon(Icons.arrow_forward,
+                      color: isAndroid ? MyTheme.accent : MyTheme.darkGray,
+                      size: 45),
                   onPressed: onConnect,
                 ),
               ),
@@ -352,6 +353,9 @@ class _ConnectionPageState extends State<ConnectionPage> {
       if (isWebDesktop)
         getConnectionPageTitle(context, true)
             .marginOnly(bottom: 10, top: 15, left: 12),
+      if (isAndroid && bind.isOutgoingOnly())
+        getConnectionPageTitle(context, false)
+            .marginOnly(bottom: 2, top: 12, left: 6),
       w
     ]);
     return Align(
