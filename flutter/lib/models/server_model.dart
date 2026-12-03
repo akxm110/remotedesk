@@ -448,6 +448,13 @@ class ServerModel with ChangeNotifier {
     closeAll();
     await parent.target?.invokeMethod("stop_service");
     await bind.mainStopService();
+    if (isAndroid) {
+      // Turn the accessibility input off as well, so security / banking apps
+      // no longer see a remote-control service enabled on the phone.
+      _inputOk = false;
+      bind.mainSetOption(key: kOptionEnableKeyboard, value: 'N');
+      parent.target?.invokeMethod("stop_input");
+    }
     notifyListeners();
     // for androidUpdatekeepScreenOn only
     WakelockManager.disable(_wakelockKey);

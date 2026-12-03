@@ -353,7 +353,7 @@ class _ConnectionPageState extends State<ConnectionPage> {
       if (isWebDesktop)
         getConnectionPageTitle(context, true)
             .marginOnly(bottom: 10, top: 15, left: 12),
-      if (isAndroid && bind.isOutgoingOnly())
+      if (isAndroid)
         getConnectionPageTitle(context, false)
             .marginOnly(bottom: 2, top: 12, left: 6),
       w

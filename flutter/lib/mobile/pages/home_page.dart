@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/mobile/pages/server_page.dart';
 import 'package:flutter_hbb/mobile/pages/settings_page.dart';
 import 'package:flutter_hbb/web/settings_page.dart';
 import 'package:get/get.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:provider/provider.dart';
 import '../../common.dart';
 import '../../common/widgets/chat_page.dart';
 import '../../models/platform_model.dart';
+import '../../models/server_model.dart';
 import '../../models/state_model.dart';
 import 'connection_page.dart';
 
@@ -63,7 +67,7 @@ class HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    if (isAndroid && bind.isOutgoingOnly()) return _buildControlOnly();
+    if (isAndroid) return _buildControlOnly();
     return WillPopScope(
         onWillPop: () async {
           if (_selectedIndex != 0) {
@@ -148,7 +152,12 @@ class HomePageState extends State<HomePage> {
           ),
         ],
       ),
-      body: _pages.first,
+      body: Column(
+        children: [
+          const _PhoneIncomingCard(),
+          Expanded(child: _pages.first),
+        ],
+      ),
     );
   }
 
@@ -197,6 +206,109 @@ class HomePageState extends State<HomePage> {
       );
     }
     return Text(bind.mainGetAppNameSync());
+  }
+}
+
+/// The phone-to-phone switch: lets other devices control this phone.
+/// Off by default so banking/security apps don't see a running remote service.
+class _PhoneIncomingCard extends StatefulWidget {
+  const _PhoneIncomingCard();
+
+  @override
+  State<_PhoneIncomingCard> createState() => _PhoneIncomingCardState();
+}
+
+class _PhoneIncomingCardState extends State<_PhoneIncomingCard> {
+  Timer? _idTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _idTimer = periodic_immediate(const Duration(seconds: 3), () async {
+      await gFFI.serverModel.fetchID();
+    });
+  }
+
+  @override
+  void dispose() {
+    _idTimer?.cancel();
+    super.dispose();
+  }
+
+  void _toggle(BuildContext context, ServerModel model) {
+    if (!model.isStart) {
+      if (gFFI.userModel.userName.value.isEmpty &&
+          bind.mainGetLocalOption(key: 'show-scam-warning') != 'N') {
+        showScamWarning(context, model);
+      } else {
+        model.toggleService();
+      }
+    } else {
+      model.toggleService();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider.value(
+      value: gFFI.serverModel,
+      child: Consumer<ServerModel>(
+        builder: (context, model, child) {
+          final on = model.isStart;
+          return Card(
+            margin: const EdgeInsets.fromLTRB(8, 10, 8, 2),
+            child: Column(
+              children: [
+                ListTile(
+                  dense: true,
+                  leading: Icon(
+                      on
+                          ? Icons.phonelink_lock
+                          : Icons.phonelink_lock_outlined,
+                      color: on ? MyTheme.accent : MyTheme.darkGray),
+                  title: const Text('다른 기기에서 이 폰 조종 허용',
+                      style: TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 14)),
+                  subtitle: Text(
+                      on
+                          ? '켜짐 · 아래 번호와 비밀번호로 다른 기기가 이 폰에 접속할 수 있습니다'
+                          : '꺼짐 · 금융·보안 앱이 원격앱으로 인식하지 않습니다',
+                      style: const TextStyle(fontSize: 11)),
+                  trailing: Switch(
+                      activeColor: MyTheme.accent,
+                      value: on,
+                      onChanged: (_) => _toggle(context, model)),
+                  onTap: () => _toggle(context, model),
+                ),
+                if (on) ...[
+                  ServerInfo(),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      icon: const Icon(Icons.tune, size: 18),
+                      label: const Text('연결 관리 · 권한'),
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => Scaffold(
+                            appBar: AppBar(
+                              backgroundColor: MyTheme.accent,
+                              foregroundColor: Colors.white,
+                              title: const Text('이 폰 원격 허용'),
+                            ),
+                            body: ServerPage(),
+                          ),
+                        ),
+                      ),
+                    ).marginOnly(right: 8, bottom: 4),
+                  ),
+                ],
+              ],
+            ),
+          );
+        },
+      ),
+    );
   }
 }
 
